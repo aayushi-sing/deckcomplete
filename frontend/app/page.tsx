@@ -1,69 +1,66 @@
-import Image from "next/image";
+﻿"use client";
+
+import { useRef, useState, type FormEvent } from "react";
+import ResultsView from "../components/ResultsView";
+import { analyzeCollection, type AnalysisResult } from "../lib/api";
+
+type RequestState =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "success"; result: AnalysisResult }
+  | { status: "error"; message: string };
 
 export default function Home() {
+  const [text, setText] = useState("");
+  const [state, setState] = useState<RequestState>({ status: "idle" });
+  const pending = useRef(false);
+  const loading = state.status === "loading";
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending.current) return;
+    if (!text.trim()) {
+      setState({ status: "error", message: "Paste your collection before analyzing." });
+      return;
+    }
+    pending.current = true;
+    setState({ status: "loading" });
+    try {
+      const result = await analyzeCollection(text);
+      setState({ status: "success", result });
+    } catch (error) {
+      setState({ status: "error", message: error instanceof Error ? error.message : "Unable to analyze your collection. Please try again." });
+    } finally {
+      pending.current = false;
+    }
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="mx-auto w-full max-w-3xl px-4 py-8 text-zinc-950 sm:px-6 dark:text-zinc-50">
+      <h1 className="text-3xl font-bold">DeckComplete</h1>
+      <p className="mt-3 text-zinc-700 dark:text-zinc-300">Paste the cards you own to compare your collection with loaded decklists.</p>
+      <form onSubmit={submit} aria-busy={loading} className="my-8 space-y-5">
+        <div>
+          <label htmlFor="collection" className="block font-semibold">Your collection</label>
+          <p id="collection-help" className="mb-2 mt-1 text-sm text-zinc-700 dark:text-zinc-300">One card per line, for example: 4 Pikachu or 4 Pikachu SVI 1.</p>
+          <textarea id="collection" aria-describedby="collection-help" value={text} onChange={(event) => setText(event.target.value)} disabled={loading} rows={9} className="w-full resize-y rounded-lg border border-zinc-500 bg-white p-3 font-mono text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-70 dark:bg-zinc-900" />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <div>
+          <label htmlFor="format" className="block font-semibold">Format</label>
+          <select id="format" disabled aria-describedby="format-help" className="mt-2 min-h-11 w-full rounded-lg border border-zinc-500 bg-zinc-100 px-3 text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+            <option>Not applied yet</option>
+          </select>
+          <p id="format-help" className="mt-1 text-sm text-zinc-700 dark:text-zinc-300">Format filtering coming later.</p>
         </div>
-      </main>
-    </div>
+        <button type="submit" disabled={loading} className="min-h-11 w-full rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-wait disabled:opacity-70 sm:w-auto">{loading ? "Analyzing…" : "Analyze collection"}</button>
+      </form>
+      <div role="status" aria-live="polite" className="mb-6">
+        {loading && "Analyzing collection… The first request may take longer while the server wakes up."}
+        {state.status === "success" && "Analysis complete."}
+      </div>
+      {state.status === "error" && <p role="alert" className="mb-6 rounded-lg border border-red-400 bg-red-50 p-4 text-red-900 dark:bg-red-950 dark:text-red-100">{state.message}</p>}
+      {state.status === "success" && <ResultsView result={state.result} />}
+      <p className="mt-8 text-sm text-zinc-700 dark:text-zinc-300">Collection matching does not check deck legality. Unofficial fan project; not affiliated with Nintendo, Game Freak, or The Pokémon Company.</p>
+    </main>
   );
 }
