@@ -50,7 +50,11 @@ Run the backend commands from the `backend` folder.
 
 ## How to work
 
-1. One small task at a time (one file or one feature). Do not do extra work.
+1. Work in one feature slice per branch (a few related files or one user-visible
+   feature). Plan the whole slice first and get approval. After approval, work
+   through the slice in order, one commit per sub-step, tests before code in
+   each. Stop and ask if you hit a design choice, new library or unverified
+   fact that the approved plan does not cover. Do not do work outside the slice.
 2. Write tests first, then the code that makes them pass.
 3. Never change or delete a test just to make it pass. If a test looks wrong,
    stop and explain why.
