@@ -8,6 +8,25 @@ import ResultsView from "./ResultsView";
 
 afterEach(cleanup);
 
+it("renders flagged markup as literal text without creating elements", () => {
+  const text = "<b>bold</b><script>alert(1)</script>";
+  render(<ResultsView result={{ matches: [], unrecognized_lines: [{ line_number: 1, text, reason: "Unsupported line" }] }} />);
+  const pre = screen.getByRole("region", { name: "Lines to review" }).querySelector("pre");
+  expect(pre?.textContent).toBe(text);
+  expect(pre?.querySelector("b")).toBeNull();
+  expect(pre?.querySelector("script")).toBeNull();
+});
+
+it("keeps multiple flagged lines in their given order", () => {
+  render(<ResultsView result={{ matches: [], unrecognized_lines: [
+    { line_number: 8, text: "second in source", reason: "First supplied" },
+    { line_number: 2, text: "first in source", reason: "Second supplied" },
+  ] }} />);
+  const flagged = screen.getByRole("region", { name: "Lines to review" });
+  expect(Array.from(flagged.querySelectorAll("pre"), (pre) => pre.textContent)).toEqual(["second in source", "first in source"]);
+  expect(within(flagged).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual(["Line 8", "Line 2"]);
+});
+
 it("shows match counts and missing cards in API order", () => {
   render(<ResultsView result={sampleAnalysis} />);
   const matches = screen.getByRole("region", { name: "Deck matches" });
