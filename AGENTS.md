@@ -46,6 +46,7 @@ Run the backend commands from the `backend` folder.
 - Backend tests: `.\.venv\Scripts\python.exe -m pytest`
 - Run backend: `.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload`
 - Run frontend: `cd frontend && npm run dev`
+- Frontend tests: `cd frontend && npm test`
 - Fetch card data: `.\.venv\Scripts\python.exe scripts/fetch_cards.py`
 
 ## How to work
