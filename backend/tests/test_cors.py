@@ -63,3 +63,29 @@ def test_disallowed_preflight_has_no_allow_origin(monkeypatch):
 def test_wildcard_configuration_is_rejected(monkeypatch):
     with pytest.raises(ValueError, match="wildcard"):
         client_for_env(monkeypatch, "*")
+
+
+def test_trailing_slash_origin_matches_browser_origin(monkeypatch):
+    client = client_for_env(monkeypatch, " https://frontend.example.com/ ")
+    response = client.post(
+        "/match", json={"text": ""},
+        headers={"Origin": "https://frontend.example.com"},
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "https://frontend.example.com"
+    other = client.post(
+        "/match", json={"text": ""},
+        headers={"Origin": "https://other.example.com"},
+    )
+    assert "access-control-allow-origin" not in other.headers
+
+
+def test_trailing_slash_origin_allows_json_preflight(monkeypatch):
+    client = client_for_env(monkeypatch, "https://frontend.example.com/")
+    response = client.options("/match", headers={
+        "Origin": "https://frontend.example.com",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type",
+    })
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "https://frontend.example.com"

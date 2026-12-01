@@ -14,7 +14,7 @@ app = FastAPI(title="DeckComplete API")
 
 # Read at startup; restart the backend after changing CORS_ORIGINS.
 origins = [
-    origin.strip()
+    origin.strip().rstrip("/")
     for origin in os.environ.get("CORS_ORIGINS", "http://localhost:3000").split(",")
     if origin.strip()
 ]
