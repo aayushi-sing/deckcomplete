@@ -26,6 +26,8 @@ def normalize_tcgdex_card(card: dict, set_data: dict) -> CardImportResult:
     if type(number) is int and number >= 0:
         number = str(number)
     number = _text(number)
+    if number == "%3F":
+        number = "?"
     if not source_id or not name or not number or not source_set_id:
         raise ValueError("Card id, name, number, and set id must be nonempty")
     if card_set_id != source_set_id:

@@ -145,3 +145,21 @@ def test_snapshot_records_explicit_scope_and_provenance():
     assert snapshot.scope == "physical-tcg"
     assert snapshot.source_revision is None
     assert snapshot.cards == [record]
+
+
+def test_question_mark_number_preserves_exact_source_identity():
+    card, set_data = sample()
+    card.update(id="exu-%3F", localId="%3F", set={"id": "exu"})
+    set_data["id"] = "exu"
+    before = deepcopy(card)
+    result = normalize_tcgdex_card(card, set_data)
+    assert result.card.number == "?"
+    assert result.card.id == "tcgdex:exu-%3F"
+    assert card == before
+
+
+@pytest.mark.parametrize("number", ["007", "7", "!", "A-1", "%3f", "%253F", "%2F", "?"])
+def test_other_card_number_strings_remain_unchanged(number):
+    card, set_data = sample()
+    card["localId"] = number
+    assert normalize_tcgdex_card(card, set_data).card.number == number
