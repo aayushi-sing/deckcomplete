@@ -1,3 +1,4 @@
+import hashlib
 import json
 from copy import deepcopy
 from urllib.error import HTTPError, URLError
@@ -112,7 +113,13 @@ def test_cache_reuses_exact_raw_bytes_and_sends_project_user_agent(tmp_path):
     assert calls[0].full_url == "https://api.tcgdex.net/v2/en/sets/old"
     assert "DeckComplete" in calls[0].get_header("User-agent")
     assert pauses == [1.0]
-    assert next((tmp_path / "raw").glob("*.json")).read_bytes() == b' {"id": "old"} \n'
+    url = "https://api.tcgdex.net/v2/en/sets/old"
+    digest = hashlib.sha256(url.encode("utf-8")).hexdigest()
+    raw_path = tmp_path / "raw" / f"{digest}.json"
+    metadata_path = tmp_path / "raw" / f"{digest}.meta.json"
+    assert raw_path.read_bytes() == b' {"id": "old"} \n'
+    assert metadata_path.is_file()
+    assert json.loads(metadata_path.read_text(encoding="utf-8"))["url"] == url
     assert client.cache_hits == 1
 
 
@@ -157,7 +164,8 @@ def test_network_failure_is_bounded_and_invalid_cache_does_not_trigger_network(t
     assert client.requests == 3
     good = CachedClient(tmp_path, transport=lambda _: b'[]', sleep=lambda _: None)
     good.get("sets")
-    next((tmp_path / "raw").glob("*.json")).write_text("broken", encoding="utf-8")
+    digest = hashlib.sha256(b"https://api.tcgdex.net/v2/en/sets").hexdigest()
+    (tmp_path / "raw" / f"{digest}.json").write_text("broken", encoding="utf-8")
     with pytest.raises(DownloadError, match="cache"):
         client.get("sets")
     assert client.requests == 3
